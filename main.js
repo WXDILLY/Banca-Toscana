@@ -373,11 +373,15 @@ client.on('interactionCreate', async (interaction) => {
 
         await clientDb.query('COMMIT');
 
-        // Assegna il ruolo approvato
-        const guild = interaction.guild;
-        const member = await guild.members.fetch(userId).catch(() => null);
-        if (member) {
-          await member.roles.add(RUOLO_APPROVATO_ID);
+        // Assegna il ruolo approvato (se esiste)
+        try {
+          const guild = interaction.guild;
+          const member = await guild.members.fetch(userId).catch(() => null);
+          if (member) {
+            await member.roles.add(RUOLO_APPROVATO_ID);
+          }
+        } catch (roleErr) {
+          console.error('Avviso: impossibile assegnare il ruolo approvato (ID non valido o permessi mancanti):', roleErr.message);
         }
 
         // Invia DM all'utente
