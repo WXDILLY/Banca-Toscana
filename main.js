@@ -307,12 +307,31 @@ client.on('interactionCreate', async (interaction) => {
     const userId = interaction.customId.replace('approva_conto_', '');
     
     try {
-      const datiRichiesta = richiestePendenti.get(userId);
+      // Cerca prima in memoria, poi nel database (sopravvive ai restart)
+      let datiRichiesta = richiestePendenti.get(userId);
       if (!datiRichiesta) {
-        return interaction.reply({
-          content: '❌ Richiesta non trovata o già processata.',
-          ephemeral: true
-        });
+        const dbRes = await pool.query(
+          "SELECT user_id, nome_cognome, nome_roblox FROM banca_toscana WHERE user_id = $1 AND status = 'pending'",
+          [userId]
+        );
+        if (dbRes.rows.length === 0) {
+          return interaction.reply({
+            content: '❌ Richiesta non trovata o già processata.',
+            ephemeral: true
+          });
+        }
+        const row = dbRes.rows[0];
+        datiRichiesta = {
+          userId: row.user_id,
+          nomeCognome: row.nome_cognome || 'N/D',
+          nomeRoblox: row.nome_roblox || 'N/D',
+          username: row.user_id
+        };
+        // Cerca di recuperare il nome utente Discord
+        try {
+          const fetchedUser = await client.users.fetch(userId);
+          datiRichiesta.username = fetchedUser.username;
+        } catch (_) {}
       }
 
       const clientDb = await pool.connect();
@@ -430,12 +449,25 @@ client.on('interactionCreate', async (interaction) => {
     const userId = interaction.customId.replace('rifiuta_conto_', '');
 
     try {
-      const datiRichiesta = richiestePendenti.get(userId);
+      // Cerca prima in memoria, poi nel database (sopravvive ai restart)
+      let datiRichiesta = richiestePendenti.get(userId);
       if (!datiRichiesta) {
-        return interaction.reply({
-          content: '❌ Richiesta non trovata o già processata.',
-          ephemeral: true
-        });
+        const dbRes = await pool.query(
+          "SELECT user_id, nome_cognome, nome_roblox FROM banca_toscana WHERE user_id = $1 AND status = 'pending'",
+          [userId]
+        );
+        if (dbRes.rows.length === 0) {
+          return interaction.reply({
+            content: '❌ Richiesta non trovata o già processata.',
+            ephemeral: true
+          });
+        }
+        const row = dbRes.rows[0];
+        datiRichiesta = {
+          userId: row.user_id,
+          nomeCognome: row.nome_cognome || 'N/D',
+          nomeRoblox: row.nome_roblox || 'N/D'
+        };
       }
 
       // Elimina dal database
